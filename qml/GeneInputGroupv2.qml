@@ -10,6 +10,15 @@ Rectangle {
     property bool showRecombination: false
     property bool showRegulationArrow: false
 
+    // Letter for this gene, e.g. "B" gives allele choices "B" and "b".
+    property string geneLetter: "A"
+
+    // Selected genotype for this gene. "" = nothing selected,
+    // one letter = only one allele chosen, two letters = complete.
+    readonly property string genotype:
+        (allele1Box.currentIndex > 0 ? allele1Box.currentText : "") +
+        (allele2Box.currentIndex > 0 ? allele2Box.currentText : "")
+
     implicitHeight: content.implicitHeight + 12
     color: "#fafbfc"
     radius: 3
@@ -44,14 +53,16 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 4
             ComboBox {
+                id: allele1Box
                 Layout.fillWidth: true
                 implicitHeight: 26
-                model: ["Allele 1", "A", "a"]
+                model: ["Allele 1", group.geneLetter.toUpperCase(), group.geneLetter.toLowerCase()]
             }
             ComboBox {
+                id: allele2Box
                 Layout.fillWidth: true
                 implicitHeight: 26
-                model: ["Allele 2", "A", "a"]
+                model: ["Allele 2", group.geneLetter.toUpperCase(), group.geneLetter.toLowerCase()]
             }
         }
 

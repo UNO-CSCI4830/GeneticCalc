@@ -103,10 +103,12 @@ Rectangle {
                             }
 
                             Repeater {
+                                id: parent1Repeater
                                 model: root.geneNames
                                 delegate: GeneInputGroupv2 {
                                     Layout.fillWidth: true
                                     geneLabel: "Gene " + modelData
+                                    geneLetter: modelData
                                     showInfoIcon: index === 0
                                     showRecombination: index < 4
                                 }
@@ -140,10 +142,12 @@ Rectangle {
                             }
 
                             Repeater {
+                                id: parent2Repeater
                                 model: root.geneNames
                                 delegate: GeneInputGroupv2 {
                                     Layout.fillWidth: true
                                     geneLabel: "Gene " + modelData
+                                    geneLetter: modelData
                                     showInfoIcon: index === 0
                                     showRecombination: index < 4
                                     showRegulationArrow: index === 4
@@ -153,6 +157,16 @@ Rectangle {
                     }
                 }
 
+                Text {
+                    id: errorText
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: 11
+                    color: "#c62828"
+                }
+
                 Button {
                     text: "Calculate Cross"
                     highlighted: true
@@ -160,6 +174,15 @@ Rectangle {
                     Layout.preferredWidth: 160
                     Layout.topMargin: 4
                     Layout.bottomMargin: 4
+                    onClicked: {
+                        var p1 = []
+                        var p2 = []
+                        for (var i = 0; i < root.geneNames.length; i++) {
+                            p1.push(parent1Repeater.itemAt(i).genotype)
+                            p2.push(parent2Repeater.itemAt(i).genotype)
+                        }
+                        backend.calculate(p1, p2, root.geneNames)
+                    }
                 }
             }
         }
@@ -250,19 +273,40 @@ Rectangle {
                                             font.bold: true
                                             color: "#555555"
                                             Layout.fillWidth: true
+                                            Layout.preferredWidth: 1
                                         }
                                     }
                                 }
                             }
 
-                            // Empty table body
+                            // Table body
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 color: "#ffffff"
                                 border.color: "#e3e5e8"
+
+                                ListModel { id: genotypeModel }
+
+                                ListView {
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    clip: true
+                                    model: genotypeModel
+                                    delegate: RowLayout {
+                                        width: ListView.view.width
+                                        height: 20
+                                        Item { Layout.preferredWidth: 5 }
+                                        Text { text: genotype; font.pixelSize: 10; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                                        Text { text: percent; font.pixelSize: 10; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                                        Text { text: count; font.pixelSize: 10; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                                        Item { Layout.preferredWidth: 5 }
+                                    }
+                                }
+
                                 Text {
                                     anchors.centerIn: parent
+                                    visible: genotypeModel.count === 0
                                     text: "No data"
                                     font.pixelSize: 10
                                     color: "#bbbbbb"
@@ -271,6 +315,73 @@ Rectangle {
                         }
 
                         // --- Phenotypic Outcomes ---
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 4
+
+                            Text {
+                                text: "Phenotypic Outcomes"
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: "#333333"
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 24
+                                color: "#f4f5f7"
+                                border.color: "#e3e5e8"
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    Repeater {
+                                        model: root.phenotypeColumns
+                                        delegate: Text {
+                                            text: modelData
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                            color: "#555555"
+                                            Layout.fillWidth: true
+                                            Layout.preferredWidth: 1
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                color: "#ffffff"
+                                border.color: "#e3e5e8"
+
+                                ListModel { id: phenotypeModel }
+
+                                ListView {
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    clip: true
+                                    model: phenotypeModel
+                                    delegate: RowLayout {
+                                        width: ListView.view.width
+                                        height: 20
+                                        Item { Layout.preferredWidth: 5 }
+                                        Text { text: phenotype; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                                        Text { text: percent; font.pixelSize: 10; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                                        Item { Layout.preferredWidth: 5 }
+                                    }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: phenotypeModel.count === 0
+                                    text: "No data"
+                                    font.pixelSize: 10
+                                    color: "#bbbbbb"
+                                }
+                            }
+                        }
                     }
 
                     // ===== Right column of results: Punnett square, Recombination Map, Phenotypes chart =====
@@ -295,6 +406,23 @@ Rectangle {
                     }
                 }
             }
+        }
+    }
+
+    // ================= Backend wiring =================
+    Connections {
+        target: backend
+        function onResultsReady(genotypeRows, phenotypeRows) {
+            errorText.text = ""
+            genotypeModel.clear()
+            for (var i = 0; i < genotypeRows.length; i++)
+                genotypeModel.append(genotypeRows[i])
+            phenotypeModel.clear()
+            for (var j = 0; j < phenotypeRows.length; j++)
+                phenotypeModel.append(phenotypeRows[j])
+        }
+        function onErrorOccurred(message) {
+            errorText.text = message
         }
     }
 }
