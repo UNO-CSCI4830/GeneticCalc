@@ -10,17 +10,6 @@ Rectangle {
     property bool showInfoIcon: false
     property bool showRecombination: false
     property bool showRegulationArrow: false
-
-<<<<<<< HEAD:qml/GeneInputGroupv2.qml
-    // Letter for this gene, e.g. "B" gives allele choices "B" and "b".
-    property string geneLetter: "A"
-
-    // Selected genotype for this gene. "" = nothing selected,
-    // one letter = only one allele chosen, two letters = complete.
-    readonly property string genotype:
-        (allele1Box.currentIndex > 0 ? allele1Box.currentText : "") +
-        (allele2Box.currentIndex > 0 ? allele2Box.currentText : "")
-=======
     property bool showToggle: false        // show the on/off switch in the header
     property bool toggleAvailable: true    // false = switch itself is greyed out (when previous gene is off)
     property bool toggleChecked: false     // current on/off state, owned by root file
@@ -44,8 +33,7 @@ Rectangle {
         recombinationBox.value = 0
         regulationBox.currentIndex = 0
     }
->>>>>>> origin/main:qml/GeneInputGroupv3.qml
-
+	
     implicitHeight: content.implicitHeight + 12
     color: "#fafbfc"
     radius: 3
@@ -95,17 +83,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 4
             ComboBox {
-<<<<<<< HEAD:qml/GeneInputGroupv2.qml
-                id: allele1Box
-                Layout.fillWidth: true
-                implicitHeight: 26
-                model: ["Allele 1", group.geneLetter.toUpperCase(), group.geneLetter.toLowerCase()]
-            }
-            ComboBox {
-                id: allele2Box
-                Layout.fillWidth: true
-                implicitHeight: 26
-=======
                 id: allele1
                 Layout.fillWidth: true
                 implicitHeight: 26
@@ -117,7 +94,6 @@ Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 26
                 enabled: group.geneEnabled
->>>>>>> origin/main:qml/GeneInputGroupv3.qml
                 model: ["Allele 2", group.geneLetter.toUpperCase(), group.geneLetter.toLowerCase()]
             }
         }
