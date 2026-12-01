@@ -18,6 +18,9 @@ from genetics.py import (
     
 #Unit Tests for generate_gametes
 
+def test_gametes_heterozygous_gene_gives_both_alleles():
+    assert generate_gametes(["Aa"]) == ["A", "a"]
+
 #Unit tests for calculate_cross
 
 #Unit tests for phenotype_frequencies
