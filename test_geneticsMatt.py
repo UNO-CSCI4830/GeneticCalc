@@ -67,6 +67,7 @@ def test_cross_probabilities_add_up_to_one():
         (["A1"], ["Aa"], "Invalid genotype"),
         (["Aa"], ["Bb"], "same gene letter"),
     ],
+    ids=str,
 )
 
 def test_cross_bad_input_raises_value_error(parent1, parent2, message):
