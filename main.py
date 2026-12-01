@@ -15,12 +15,12 @@ def main() -> int:
     view.setTitle("Genetic Cross Calculator")
     view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
     view.engine().addImportPath(str(QML_DIR))
-    
-    #Connecting backend python class for logic use
+
+
     backend = CrossBackend()
     view.rootContext().setContextProperty("backend", backend)
-    
-    view.setSource(QUrl.fromLocalFile(str(QML_DIR / "gencalcuiv2.qml")))
+
+    view.setSource(QUrl.fromLocalFile(str(QML_DIR / "gencalcuiv3.qml")))
 
     if view.status() == QQuickView.Status.Error:
         for err in view.errors():
