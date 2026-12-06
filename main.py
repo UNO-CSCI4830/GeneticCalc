@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QSize, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickView
 
@@ -27,8 +27,8 @@ def main() -> int:
             print(err.toString(), file=sys.stderr)
         return 1
 
-    view.resize(1024, 559)
-    view.setMinimumSize(view.size())
+    view.resize(1200, 760)
+    view.setMinimumSize(QSize(1000, 640))
     view.show()
     return app.exec()
 
