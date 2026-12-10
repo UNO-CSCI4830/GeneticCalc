@@ -13,7 +13,6 @@ Rectangle {
     property string infoText: ""             // tooltip shown when hovering the info icon
     property bool showRecombination: false
     property bool showRegulationArrow: false
-
     property bool showToggle: false        // show the on/off switch in the header
     property bool toggleAvailable: true    // false = switch itself is greyed out (when previous gene is off)
     property bool toggleChecked: false     // current on/off state, owned by root file
