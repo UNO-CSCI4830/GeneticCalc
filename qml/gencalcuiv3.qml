@@ -5,13 +5,17 @@ import QtQuick.Dialogs
 
 Rectangle {
     id: root
-    width: 1024
-    height: 559
+    width: 1200
+    height: 760
     color: "#eef0f2"
 
     property var geneNames: ["A", "B", "C", "D", "E"]
     property var outcomeColumns: ["Genotype", "Frequency (%)", "Count (Expected)"]
     property var phenotypeColumns: ["Phenotype", "Frequency (%)"]
+    readonly property string geneInfoText:
+        "Dominance and regulation apply to the gene in both parents.\n" +
+        "Recomb. % is the distance to the next gene (50 = independent, 0 = completely linked).\n" +
+        "Allele order matters for linked genes: Aa / Bb means AB on one chromosome, ab on the other."
 
 
     // one on/off value per gene. Gene A is always on, B-E start off
@@ -30,6 +34,13 @@ Rectangle {
         return result
     }
 
+    // Dominance and regulation belong to the gene (not one parent), so they are
+    // kept here and shown in both parent columns.
+    readonly property var dominanceKeys: ["complete", "incomplete", "codominant"]   // Mendelian / Incomplete / Codominance
+    readonly property var regulationKeys: ["none", "activates", "inhibits"]
+    property var geneDominance: [0, 0, 0, 0, 0]
+    property var geneRegulation: [0, 0, 0, 0, 0]
+
     //Results
     property var genotypeData: []
     property var phenotypeData: []
@@ -46,6 +57,44 @@ Rectangle {
                 t[j] = false
         }
         geneToggles = t
+    }
+
+    function setDominance(i, value) {
+        var d = geneDominance.slice()
+        d[i] = value
+        geneDominance = d
+    }
+
+    function setRegulation(i, value) {
+        var r = geneRegulation.slice()
+        r[i] = value
+        geneRegulation = r
+    }
+
+    // true when the gene after gene i is switched on (recombination needs it)
+    function nextGeneActive(i) {
+        return activeGenes[i] === true && activeGenes[i + 1] === true
+    }
+
+    function collectModels() {
+        var out = []
+        for (var i = 0; i < geneNames.length; i++)
+            out.push(dominanceKeys[geneDominance[i]])
+        return out
+    }
+
+    function collectRegulation() {
+        var out = []
+        for (var i = 0; i < geneNames.length; i++)
+            out.push(i === 0 ? "none" : regulationKeys[geneRegulation[i]])
+        return out
+    }
+
+    function collectRecombination(repeater) {
+        var out = []
+        for (var i = 0; i < repeater.count; i++)
+            out.push(repeater.itemAt(i).recombination)
+        return out
     }
 
     function collectGenotypes(repeater) {
@@ -66,11 +115,15 @@ Rectangle {
             showMessage("Backend not connected. Run the app through main.py.", true)
             return
         }
-        backend.calculate(collectGenotypes(p1Repeater), collectGenotypes(p2Repeater), geneNames)
+        backend.calculate(collectGenotypes(p1Repeater), collectGenotypes(p2Repeater), geneNames,
+                          collectModels(), collectRegulation(),
+                          collectRecombination(p1Repeater), collectRecombination(p2Repeater))
     }
 
     function clearAll() {
         geneToggles = defaultToggles.slice()
+        geneDominance = [0, 0, 0, 0, 0]
+        geneRegulation = [0, 0, 0, 0, 0]
         for (var i = 0; i < p1Repeater.count; i++)
             p1Repeater.itemAt(i).reset()
         for (var j = 0; j < p2Repeater.count; j++)
@@ -127,7 +180,7 @@ Rectangle {
 
         Text {
             anchors.centerIn: parent
-            text: "Genetic Cross Calculator V0.2"
+            text: "Genetic Cross Calculator V1.0"
             font.pixelSize: 11
             color: "#777777"
         }
@@ -143,7 +196,7 @@ Rectangle {
 
         Rectangle {
             id: parentInputsPanel
-            Layout.preferredWidth: 480
+            Layout.preferredWidth: 640
             Layout.fillHeight: true
             color: "#ffffff"
             radius: 3
@@ -178,89 +231,124 @@ Rectangle {
                     Layout.fillHeight: true
                     spacing: 10
 
+                    // One scroll area for both parents so Parent 1 and Parent 2 stay lined up
                     ScrollView {
+                        id: geneScroll
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-                        ColumnLayout {
-                            width: parentInputsPanel.width / 2 - 24
-                            spacing: 4
+                        RowLayout {
+                            width: geneScroll.availableWidth
+                            spacing: 10
 
-                            Rectangle {
+                            //Parent 1 column
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                height: 22
-                                radius: 3
-                                color: "#f4f5f7"
-                                border.color: "#e0e2e5"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Parent 1"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: "#555555"
-                                }
-                            }
+                                Layout.preferredWidth: 1
+                                Layout.alignment: Qt.AlignTop
+                                spacing: 6
 
-                            Repeater {
-                                id: p1Repeater
-                                model: root.geneNames
-                                delegate: GeneInputGroupv3 {
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    geneLabel: "Gene " + modelData
-                                    geneLetter: modelData
-                                    showInfoIcon: index === 0
-                                    showRecombination: true
+                                    height: 26
+                                    radius: 3
+                                    color: "#f4f5f7"
+                                    border.color: "#e0e2e5"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "Parent 1"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: "#555555"
+                                    }
+                                }
 
-                                    showToggle: index > 0
-                                    toggleChecked: root.geneToggles[index]
-                                    toggleAvailable: index === 0 || root.activeGenes[index - 1]
-                                    geneEnabled: root.activeGenes[index]
-                                    onToggleRequested: function(checked) {
-                                        root.setGeneToggle(index, checked)
+                                Repeater {
+                                    id: p1Repeater
+                                    model: root.geneNames
+                                    delegate: GeneInputGroupv3 {
+                                        Layout.fillWidth: true
+                                        geneLabel: "Gene " + modelData
+                                        geneLetter: modelData
+                                        previousGeneLetter: index > 0 ? root.geneNames[index - 1] : ""
+                                        nextGeneLetter: index + 1 < root.geneNames.length ? root.geneNames[index + 1] : ""
+                                        showInfoIcon: index === 0
+                                        infoText: root.geneInfoText
+                                        showRecombination: true
+                                        showRegulationArrow: index > 0
+
+                                        showToggle: index > 0
+                                        toggleChecked: root.geneToggles[index]
+                                        toggleAvailable: index === 0 || root.activeGenes[index - 1]
+                                        geneEnabled: root.activeGenes[index]
+                                        recombinationEnabled: root.nextGeneActive(index)
+                                        onToggleRequested: function(checked) {
+                                            root.setGeneToggle(index, checked)
+                                        }
+
+                                        dominanceIndex: root.geneDominance[index]
+                                        onDominanceRequested: function(value) {
+                                            root.setDominance(index, value)
+                                        }
+                                        regulationIndex: root.geneRegulation[index]
+                                        onRegulationRequested: function(value) {
+                                            root.setRegulation(index, value)
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    //Parent 2 column
-                    ScrollView {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-
-                        ColumnLayout {
-                            width: parentInputsPanel.width / 2 - 24
-                            spacing: 4
-
-                            Rectangle {
+                            //Parent 2 column
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                height: 22
-                                radius: 3
-                                color: "#f4f5f7"
-                                border.color: "#e0e2e5"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Parent 2"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: "#555555"
-                                }
-                            }
+                                Layout.preferredWidth: 1
+                                Layout.alignment: Qt.AlignTop
+                                spacing: 6
 
-                            Repeater {
-                                id: p2Repeater
-                                model: root.geneNames
-                                delegate: GeneInputGroupv3 {
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    geneLabel: "Gene " + modelData
-                                    geneLetter: modelData
-                                    showInfoIcon: index === 0
-                                    showRecombination: true
+                                    height: 26
+                                    radius: 3
+                                    color: "#f4f5f7"
+                                    border.color: "#e0e2e5"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "Parent 2"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: "#555555"
+                                    }
+                                }
 
+                                Repeater {
+                                    id: p2Repeater
+                                    model: root.geneNames
+                                    delegate: GeneInputGroupv3 {
+                                        Layout.fillWidth: true
+                                        geneLabel: "Gene " + modelData
+                                        geneLetter: modelData
+                                        previousGeneLetter: index > 0 ? root.geneNames[index - 1] : ""
+                                        nextGeneLetter: index + 1 < root.geneNames.length ? root.geneNames[index + 1] : ""
+                                        showInfoIcon: index === 0
+                                        infoText: root.geneInfoText
+                                        showRecombination: true
+                                        showRegulationArrow: index > 0
 
-                                    geneEnabled: root.activeGenes[index]
+                                        geneEnabled: root.activeGenes[index]
+                                        recombinationEnabled: root.nextGeneActive(index)
+
+                                        dominanceIndex: root.geneDominance[index]
+                                        onDominanceRequested: function(value) {
+                                            root.setDominance(index, value)
+                                        }
+                                        regulationIndex: root.geneRegulation[index]
+                                        onRegulationRequested: function(value) {
+                                            root.setRegulation(index, value)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -398,8 +486,8 @@ Rectangle {
                                     font.pixelSize: 10
                                     font.bold: true
                                     color: "#555555"
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 1
+                                    Layout.fillWidth: index === 0
+                                    Layout.preferredWidth: index === 0 ? 1 : 90
                                 }
                             }
                         }
@@ -489,8 +577,8 @@ Rectangle {
                                     font.pixelSize: 10
                                     font.bold: true
                                     color: "#555555"
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 1
+                                    Layout.fillWidth: index === 0
+                                    Layout.preferredWidth: index === 0 ? 1 : 90
                                 }
                             }
                         }
@@ -523,8 +611,8 @@ Rectangle {
                                     color: "#333333"
                                 }
                                 Text {
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 1
+                                    Layout.fillWidth: false
+                                    Layout.preferredWidth: 90
                                     Layout.rightMargin: 6
                                     text: modelData.percent
                                     font.pixelSize: 10
