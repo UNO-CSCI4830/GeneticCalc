@@ -25,12 +25,20 @@ def test_gametes_heterozygous_gene_gives_both_alleles():
     
 def test_gametes_two_heterozygous_genes_give_four_gametes():
     assert generate_gametes(["Aa", "Bb"]) == ["AB", "Ab", "aB", "ab"]
+    
+def test_gametes_three_heterozygous_genes_give_eight_gametes():
+    assert generate_gametes(["Aa", "Bb", "Cc"]) == [
+        "ABC", "ABc", "AbC", "Abc", "aBC", "aBc", "abC", "abc"
+    ]
 
 def test_gametes_homozygous_gene_has_no_duplicates():
     assert generate_gametes(["AA", "Bb"]) == ["AB", "Ab"]
+    
+def test_gametes_homozygous_gene_second_has_no_duplicates():
+    assert generate_gametes(["Aa", "BB"]) == ["AB", "aB"]
 
 def test_gametes_input_is_normalized_first():
-    assert generate_gametes(["aA"]) == ["A", "a"]
+    assert generate_gametes(["aA", "bB"]) == ["AB", "Ab", "aB", "ab"]
 
 #Unit tests for calculate_cross
 
@@ -45,15 +53,21 @@ def test_cross_dominant_and_recessive_parents_give_all_heterozygous():
 
     assert result == pytest.approx({("Aa",): 1.0})
 
-
 def test_cross_dihybrid_gives_nine_genotypes():
     result = calculate_cross(["Aa", "Bb"], ["Aa", "Bb"])
 
     assert len(result) == 9
     assert result[("Aa", "Bb")] == pytest.approx(4 / 16)
     assert result[("aa", "bb")] == pytest.approx(1 / 16)
+    
+def test_cross_trihybrid_shape():
+    result = calculate_cross(["Aa", "bb", "Cc"], ["aa", "Bb", "Cc"])
 
-
+    assert len(result) == 12
+    assert result[("Aa", "Bb", "Cc")] == pytest.approx(1 / 8)
+    assert result[("aa", "bb", "cc")] == pytest.approx(1 / 16)
+    assert sum(result.values()) == pytest.approx(1.0)
+    
 def test_cross_probabilities_add_up_to_one():
     result = calculate_cross(["Aa", "bb", "Cc"], ["aa", "Bb", "Cc"])
 
@@ -65,9 +79,18 @@ def test_cross_probabilities_add_up_to_one():
         ([], ["Aa"], "at least one gene"),
         (["Aa", "Bb"], ["Aa"], "same number of genes"),
         (["A1"], ["Aa"], "Invalid genotype"),
+        (["Aa"], ["A1"], "Invalid genotype"),
+        (["Aa"], ["A"], "Invalid genotype"),
         (["Aa"], ["Bb"], "same gene letter"),
     ],
-    ids=str,
+        ids=[
+        "empty_parent",
+        "gene_count_mismatch",
+        "invalid_parent1",
+        "invalid_parent2",
+        "missing_allele_parent2",
+        "gene_letter_mismatch",
+    ],
 )
 
 def test_cross_bad_input_raises_value_error(parent1, parent2, message):
